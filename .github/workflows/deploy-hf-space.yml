@@ -19,15 +19,21 @@ jobs:
       - name: Check out development branch
         uses: actions/checkout@v4
 
-      - name: Validate deployment settings
+      - name: Check deployment configuration
+        id: config
         env:
           HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
           HF_SPACE_TOKEN: ${{ secrets.HF_SPACE_TOKEN }}
         run: |
-          test -n "$HF_SPACE_ID" || (echo "Missing Actions variable HF_SPACE_ID" && exit 1)
-          test -n "$HF_SPACE_TOKEN" || (echo "Missing Actions secret HF_SPACE_TOKEN" && exit 1)
+          if [ -z "$HF_SPACE_ID" ] || [ -z "$HF_SPACE_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Deployment is not configured yet. Create a ZeroGPU Space and add HF_SPACE_ID plus HF_SPACE_TOKEN in GitHub Actions settings."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Push app files to Hugging Face Space
+        if: steps.config.outputs.ready == 'true'
         env:
           HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
           HF_SPACE_TOKEN: ${{ secrets.HF_SPACE_TOKEN }}
