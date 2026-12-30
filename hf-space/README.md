@@ -17,12 +17,14 @@ A browser-based Indian-language voice generation demo powered by AI4Bharat Indic
 
 Assamese, Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu.
 
-## Create the free Space
+## Create and deploy the free Space
 
 1. Sign in to Hugging Face. Free personal accounts in good standing can host up to two ZeroGPU Spaces; the account must have a verified email and be at least 30 days old.
-2. Create a new **Gradio** Space named `my-voice-ai`.
-3. In Space Settings, select **ZeroGPU** hardware.
-4. Copy `app.py`, `requirements.txt`, and this README into the Space repository.
+2. Create a new **Gradio** Space named `my-voice-ai` and select **ZeroGPU** hardware.
+3. In your GitHub repository, open **Settings → Secrets and variables → Actions**.
+4. Add the variable `HF_SPACE_ID` with your Hugging Face Space ID, for example `your-hf-username/my-voice-ai`.
+5. Add the secret `HF_SPACE_TOKEN` with a Hugging Face token that has write access to that Space.
+6. The GitHub Actions workflow will copy the app files from `hf-space/` to the Space whenever those files change. You can also run **Actions → Deploy My Voice AI to Hugging Face Space → Run workflow**.
 
 ## Model access setup
 
@@ -30,8 +32,8 @@ IndicF5 requires users to review and accept the model conditions before the Spac
 
 1. Open https://huggingface.co/ai4bharat/IndicF5 while signed in.
 2. Review and accept the model access conditions.
-3. Create a Hugging Face read token at https://huggingface.co/settings/tokens.
-4. In the Space, open **Settings → Variables and secrets** and add a secret named `HF_TOKEN` with that token.
+3. Create a Hugging Face token with read access to the gated model at https://huggingface.co/settings/tokens.
+4. In the Space, open **Settings → Variables and secrets** and add a secret named `HF_TOKEN` with that token. This is separate from the GitHub Actions deployment token.
 
 Do not put the token in source code or commit it to Git.
 
