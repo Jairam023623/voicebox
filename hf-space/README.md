@@ -11,34 +11,43 @@ pinned: false
 
 # My Voice AI
 
-A small browser-based Indian-language voice generation demo powered by AI4Bharat IndicF5.
+A browser-based Indian-language voice generation demo powered by AI4Bharat IndicF5 and Hugging Face ZeroGPU.
 
 ## Supported languages
 
 Assamese, Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu.
 
+## Create the free Space
+
+1. Sign in to Hugging Face. Free personal accounts in good standing can host up to two ZeroGPU Spaces; the account must have a verified email and be at least 30 days old.
+2. Create a new **Gradio** Space named `my-voice-ai`.
+3. In Space Settings, select **ZeroGPU** hardware.
+4. Copy `app.py`, `requirements.txt`, and this README into the Space repository.
+
 ## Model access setup
 
-IndicF5 requires users to review and accept the model conditions on its Hugging Face page before the Space can download it:
+IndicF5 requires users to review and accept the model conditions before the Space can download it:
 
 1. Open https://huggingface.co/ai4bharat/IndicF5 while signed in.
 2. Review and accept the model access conditions.
 3. Create a Hugging Face read token at https://huggingface.co/settings/tokens.
-4. In this Space, open **Settings → Variables and secrets** and add a secret named `HF_TOKEN` with that token.
+4. In the Space, open **Settings → Variables and secrets** and add a secret named `HF_TOKEN` with that token.
 
 Do not put the token in source code or commit it to Git.
 
-## Hardware
+## Free usage limits
 
-Start with **CPU Basic** (free, 2 vCPU / 16 GB RAM). The model has 0.4B parameters, but CPU generation may be slow. The first request downloads model files and may take several minutes. The Space filesystem is not persistent on the free tier, so cached model files and temporary audio can be lost after a restart.
+Hugging Face documents a free ZeroGPU quota of **5 minutes of GPU time per day per free account**. Requests may wait in a shared queue, and generation is limited to 120 seconds per request in this starter. The Space can sleep when inactive. This is suitable for a small personal demo, not unlimited public use.
 
-This is a best-effort free demo, not a guaranteed always-on service. If CPU memory or inference time proves insufficient, do not upgrade hardware without reviewing the cost.
+The ZeroGPU model is loaded on startup and moved to CUDA as required by the platform. The first startup downloads the model and may take several minutes.
 
-## Voice consent
+## Voice consent and privacy
 
-Only use reference recordings of your own voice or voices for which you have explicit permission. The app does not create a permanent trained voice profile; it uses the uploaded reference clip and its transcript for each generation. Temporary files are created during inference and are not intended as a persistent voice library.
+Only use reference recordings of your own voice or voices for which you have explicit permission. The app does not create a permanent trained voice profile; it uses the uploaded reference clip and its transcript for each generation. The temporary reference WAV is deleted after inference. Generated output and model cache are subject to the Space's temporary storage lifecycle.
 
 ## Run locally
+
+This starter is configured for Hugging Face ZeroGPU. For local development, adapt the model device to the available hardware before running:
 
 ```bash
 pip install -r requirements.txt
@@ -46,4 +55,5 @@ python app.py
 ```
 
 Model card: https://huggingface.co/ai4bharat/IndicF5  
-Source: https://github.com/AI4Bharat/IndicF5
+Source: https://github.com/AI4Bharat/IndicF5  
+ZeroGPU documentation: https://huggingface.co/docs/hub/spaces-zerogpu
