@@ -2,54 +2,32 @@ from __future__ import annotations
 
 import os
 import tempfile
-import threading
 from pathlib import Path
 
 import gradio as gr
 import numpy as np
 import soundfile as sf
+import spaces
 import torch
 from transformers import AutoModel
 
 MODEL_ID = "ai4bharat/IndicF5"
 SAMPLE_RATE = 24_000
-SUPPORTED_LANGUAGES = (
-    "Assamese",
-    "Bengali",
-    "Gujarati",
-    "Hindi",
-    "Kannada",
-    "Malayalam",
-    "Marathi",
-    "Odia",
-    "Punjabi",
-    "Tamil",
-    "Telugu",
-)
 
-_model = None
-_model_lock = threading.Lock()
+# ZeroGPU provides a CUDA emulation context during app startup. The model
+# must be placed on CUDA at module scope; actual GPU time is allocated only
+# while the decorated generation function is running.
+torch.set_num_threads(max(1, min(4, os.cpu_count() or 2)))
+model_kwargs = {"trust_remote_code": True}
+if os.getenv("HF_TOKEN"):
+    model_kwargs["token"] = os.environ["HF_TOKEN"]
+
+model = AutoModel.from_pretrained(MODEL_ID, **model_kwargs).to("cuda")
+if hasattr(model, "eval"):
+    model.eval()
 
 
-def get_model():
-    """Load the model only when the first generation is requested."""
-    global _model
-    if _model is not None:
-        return _model
-
-    with _model_lock:
-        if _model is None:
-            torch.set_num_threads(max(1, min(4, os.cpu_count() or 2)))
-            token = os.getenv("HF_TOKEN")
-            kwargs = {"trust_remote_code": True}
-            if token:
-                kwargs["token"] = token
-            _model = AutoModel.from_pretrained(MODEL_ID, **kwargs)
-            if hasattr(_model, "eval"):
-                _model.eval()
-    return _model
-
-
+@spaces.GPU(duration=120)
 def generate_speech(text, reference_audio, reference_transcript, consent):
     if not consent:
         raise gr.Error("Please confirm that you own this voice or have permission to use it.")
@@ -65,23 +43,21 @@ def generate_speech(text, reference_audio, reference_transcript, consent):
     if audio.size == 0:
         raise gr.Error("The reference recording is empty.")
     if audio.ndim == 2:
-        # Gradio returns (samples, channels); average channels to mono.
         audio = audio.mean(axis=1)
     audio = audio.astype(np.float32)
 
-    if len(audio) / float(sample_rate) > 30:
+    duration_seconds = len(audio) / float(sample_rate)
+    if duration_seconds > 30:
         raise gr.Error("Please use a reference clip of 30 seconds or less.")
-    if len(audio) / float(sample_rate) < 3:
+    if duration_seconds < 3:
         raise gr.Error("Please use at least 3 seconds of clear speech.")
 
     reference_path = None
-    output_path = None
     try:
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp_ref:
             reference_path = tmp_ref.name
         sf.write(reference_path, audio, int(sample_rate), subtype="PCM_16")
 
-        model = get_model()
         generated = model(
             text.strip(),
             ref_audio_path=reference_path,
@@ -107,8 +83,8 @@ def generate_speech(text, reference_audio, reference_transcript, consent):
         raise
     except Exception as exc:
         raise gr.Error(
-            "Voice generation failed. Check that the Space has an HF_TOKEN secret, "
-            "that you accepted the IndicF5 model conditions, and try again. "
+            "Voice generation failed. Check the HF_TOKEN secret and model access approval, "
+            "then try again. "
             f"Technical detail: {type(exc).__name__}: {exc}"
         ) from exc
     finally:
@@ -127,7 +103,8 @@ with gr.Blocks(title="My Voice AI", theme=gr.themes.Soft()) as demo:
 
         This demo uses reference-audio conditioning. It does not train or save a
         permanent voice profile. Use only your own voice or a voice you have
-        explicit permission to clone.
+        explicit permission to clone. Free ZeroGPU use is subject to daily limits
+        and queue availability.
         """
     )
 
